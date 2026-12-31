@@ -192,15 +192,21 @@ io.on("connection", (socket) => {
     }
 
     room.questionQueue = [];
-    for (const p of room.players) {
-      const qs = room.questionsByPlayer[p.id] || [];
-      for (const q of qs) {
-        room.questionQueue.push({
-          playerName: p.name,
-          topic: p.topic,
-          question: q.question,
-          answer: q.answer
-        });
+    const maxQuestions = Math.max(
+      0,
+      ...room.players.map((p) => (room.questionsByPlayer[p.id] || []).length)
+    );
+    for (let qIdx = 0; qIdx < maxQuestions; qIdx++) {
+      for (const p of room.players) {
+        const q = (room.questionsByPlayer[p.id] || [])[qIdx];
+        if (q) {
+          room.questionQueue.push({
+            playerName: p.name,
+            topic: p.topic,
+            question: q.question,
+            answer: q.answer
+          });
+        }
       }
     }
 
