@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ტრივია • საახალწლო შოუ-არენა</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg-deep: #060b18;
+      --card: rgba(15, 25, 48, 0.82);
+      --card-border: rgba(251, 191, 36, 0.34);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --gold: #fbbf24;
+      --crimson: #ef4444;
+      --pine: #10b981;
+      --frost: #67e8f9;
+      --plum: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -12%, rgba(16, 185, 129, 0.24), transparent 62%),
+        radial-gradient(circle at 14% 82%, rgba(239, 68, 68, 0.24), transparent 46%),
+        radial-gradient(circle at 86% 76%, rgba(251, 191, 36, 0.2), transparent 46%),
+        linear-gradient(165deg, #050914 0%, #0b162a 55%, #190d24 100%);
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 700px;
+      display: grid;
+      gap: 18px;
+    }
+
+    /* ციმციმა საახალწლო გირლიანდა */
+    .garland {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 18px;
+      margin-bottom: -10px;
+      position: relative;
+    }
+
+    .garland::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 4px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(251,191,36,0.2), rgba(255,255,255,0.55), rgba(251,191,36,0.2));
+      border-radius: 999px;
+    }
+
+    .bulb {
+      position: relative;
+      width: 12px;
+      height: 18px;
+      border-radius: 50% 50% 45% 45%;
+      margin-top: 4px;
+      animation: twinkle 1.8s ease-in-out infinite alternate;
+    }
+
+    .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 14px #ef4444; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #fbbf24; box-shadow: 0 0 14px #fbbf24; animation-delay: 0.45s; }
+    .bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 14px #34d399; animation-delay: 0.9s; }
+    .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 14px #38bdf8; animation-delay: 1.35s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .brand {
+      text-align: center;
+      padding: 6px 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fef08a;
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.25), rgba(16, 185, 129, 0.25));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      margin-bottom: 12px;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.16);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 50px);
+      line-height: 1.1;
+      background: linear-gradient(95deg, #fffbeb 0%, #fde047 38%, #fda4af 72%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 26px rgba(251, 191, 36, 0.28));
+    }
+
+    .brand p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: grid;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: repeating-linear-gradient(
+        90deg,
+        #ef4444 0 18px,
+        #fef08a 18px 28px,
+        #10b981 28px 46px,
+        #fef08a 46px 56px
+      );
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .grid-inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      background: rgba(6, 12, 26, 0.78);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+
+    input::placeholder { color: #94a3b8; }
+
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.2);
+    }
+
+    button {
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      box-shadow: 0 12px 26px rgba(99, 102, 241, 0.35);
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+      overflow: hidden;
+    }
+
+    button::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+    }
+
+    button:hover:not(:disabled)::after {
+      left: 150%;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    #create-room-btn {
+      flex: 1 1 240px;
+      padding: 16px 22px;
+      font-size: 16px;
+      background: linear-gradient(135deg, #dc2626 0%, #e11d48 50%, #d97706 100%);
+      box-shadow: 0 14px 34px rgba(225, 29, 72, 0.38);
+    }
+
+    #rules-btn, #close-rules {
+      padding: 16px 20px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(255, 255, 255, 0.08));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      color: #fef08a;
+      box-shadow: none;
+    }
+
+    #join-room-btn {
+      padding: 15px 22px;
+      font-size: 16px;
+      background: linear-gradient(135deg, #059669 0%, #10b981 55%, #0d9488 100%);
+      box-shadow: 0 14px 32px rgba(16, 185, 129, 0.35);
+    }
+
+    #know-btn {
+      width: 100%;
+      padding: 22px;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 60%, #be123c 100%);
+      box-shadow: 0 16px 40px rgba(239, 68, 68, 0.45);
+    }
+
+    #host-timer, #pl-timer {
+      font-size: 58px;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.5);
+      padding: 6px 0;
+    }
+
+    #host-question {
+      font-size: 21px;
+      line-height: 1.55;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(6, 12, 26, 0.68);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+    }
+
+    #host-answer-box {
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.52);
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+
+    #buzzer-banner {
+      padding: 15px 18px;
+      border-radius: 14px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fef08a;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    #error-box {
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.24);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+      font-weight: 700;
+    }
+
+    #rules-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.84);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .hidden, .card.hidden, #rules-modal.hidden, #error-box.hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <div class="garland" aria-hidden="true">
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    </div>
+
+    <div class="brand">
+      <div class="badge">🎄 2027 • საახალწლო არენა</div>
+      <h1>ტრივია შოუ</h1>
+      <p>შექმენი ოთახი წამყვანისთვის ან შეუერთდი მოთამაშის როლში</p>
+    </div>
+
+    <div id="error-box" class="hidden"></div>
+
+    <div id="landing" class="card">
+      <div class="row">
+        <button id="create-room-btn" type="button">🎁 ოთახის შექმნა</button>
+        <button id="rules-btn" type="button">❄️ წესები</button>
+      </div>
+      <div class="grid-inputs">
+        <input id="code-input" placeholder="ოთახის კოდი">
+        <input id="name-input" placeholder="შენი სახელი">
+        <input id="topic-input" placeholder="თემა">
+      </div>
+      <button id="join-room-btn" type="button">✨ ოთახში შესვლა</button>
+    </div>
+
+    <div id="host-view" class="card hidden">
+      <div id="host-timer">30</div>
+      <div id="host-question"></div>
+      <div id="host-answer-box" class="hidden"></div>
+      <div class="row">
+        <button id="start-show-btn" type="button">🎄 შოუს დაწყება</button>
+        <button id="start-timer-btn" type="button">⏳ ტაიმერი</button>
+        <button id="next-q-btn" type="button">🔔 შემდეგი კითხვა</button>
+      </div>
+    </div>
+
+    <div id="player-view" class="card hidden">
+      <div id="pl-timer">30</div>
+      <div id="buzzer-banner" class="hidden"></div>
+      <button id="know-btn" type="button">🔔 ვიცი!</button>
+    </div>
+  </div>
+
+  <div id="rules-modal" class="hidden">
+    <div class="card">
+      <h2 style="margin:0;">❄️ თამაშის წესები</h2>
+      <div style="color:var(--muted);line-height:1.65;">
+        წამყვანი ქმნის ოთახს, მოთამაშეები შედიან კოდით, ხოლო პასუხის ცოდნისას პირველმა უნდა დააჭიროს „ვიცი!“-ს.
+      </div>
+      <button id="close-rules" type="button">დახურვა</button>
+    </div>
+  </div>
+
+  <script>
+    // საახალწლო ფონი: ნაძვის ხეები, ბურთები, ვარსკვლავები და ცვივადი ფიფქები
+    (() => {
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      let w = 0, h = 0;
+
+      const resize = () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      };
+      resize();
+      window.addEventListener("resize", resize);
+
+      const flakes = Array.from({ length: 85 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.4 + Math.random() * 3.2,
+        speedY: 0.6 + Math.random() * 1.5,
+        drift: Math.random() * Math.PI * 2,
+        alpha: 0.35 + Math.random() * 0.6
+      }));
+
+      const drawTree = (cx, baseY, scale, alpha) => {
+        ctx.save();
+        ctx.translate(cx, baseY);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+
+        ctx.fillStyle = "#5c3a21";
+        ctx.fillRect(-10, -24, 20, 24);
+
+        const tiers = [
+          [-68, -24, 68, -82],
+          [-52, -74, 52, -128],
+          [-34, -118, 34, -166]
+        ];
+        ctx.fillStyle = "#0f5132";
+        for (const [x1, y1, x2, y2] of tiers) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(0, y2);
+          ctx.lineTo(x2, y1);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const ornaments = [
+          [-24, -46, "#ef4444"], [22, -52, "#fbbf24"], [0, -92, "#38bdf8"],
+          [-18, -104, "#f472b6"], [16, -138, "#fde047"]
+        ];
+        for (const [ox, oy, col] of ornaments) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(0, -172, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const draw = () => {
+        ctx.clearRect(0, 0, w, h);
+
+        // ჰორიზონტზე დეკორატიული ნაძვის ხეები
+        drawTree(w * 0.09, h + 6, Math.min(1.25, w / 1100), 0.42);
+        drawTree(w * 0.91, h + 6, Math.min(1.25, w / 1100), 0.42);
+        drawTree(w * 0.18, h + 10, Math.min(0.8, w / 1400), 0.24);
+        drawTree(w * 0.82, h + 10, Math.min(0.8, w / 1400), 0.24);
+
+        for (const f of flakes) {
+          f.drift += 0.015;
+          f.y += f.speedY;
+          f.x += Math.sin(f.drift) * 0.65;
+          if (f.y > h + 10) {
+            f.y = -10;
+            f.x = Math.random() * w;
+          }
+          if (f.x > w + 10) f.x = -10;
+          if (f.x < -10) f.x = w + 10;
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      };
+      draw();
+    })();
+
+    const socket = io();
+    let role = null;
+    let roomCode = null;
+
+    const showError = (msg) => {
+      const box = document.getElementById("error-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 4000);
+    };
+
+    document.getElementById("create-room-btn").onclick = () => socket.emit("host:createRoom");
+    document.getElementById("join-room-btn").onclick = () => {
+      const code = document.getElementById("code-input").value.trim();
+      const name = document.getElementById("name-input").value.trim();
+      const topic = document.getElementById("topic-input").value.trim();
+      if (!code || !name || !topic) return showError("შეავსე კოდი, სახელი და თემა.");
+      socket.emit("player:join", { code, name, topic });
+    };
+
+    document.getElementById("start-show-btn").onclick = () => socket.emit("host:startShow", { code: roomCode });
+    document.getElementById("start-timer-btn").onclick = () => socket.emit("host:startTimer", { code: roomCode });
+    document.getElementById("next-q-btn").onclick = () => {
+      document.getElementById("buzzer-banner").classList.add("hidden");
+      socket.emit("host:nextQuestion", { code: roomCode });
+    };
+    document.getElementById("know-btn").onclick = () => socket.emit("buzzer:press", { code: roomCode });
+    document.getElementById("rules-btn").onclick = () => document.getElementById("rules-modal").classList.remove("hidden");
+    document.getElementById("close-rules").onclick = () => document.getElementById("rules-modal").classList.add("hidden");
+
+    window.adjustScore = (playerId, delta) => {
+      socket.emit("host:adjustScore", { code: roomCode, playerId, delta });
+    };
+
+    socket.on("room:created", ({ code }) => {
+      role = "host";
+      roomCode = code;
+      document.getElementById("landing").classList.add("hidden");
+      document.getElementById("host-view").classList.remove("hidden");
+    });
+
+    socket.on("host:questionData", (data) => {
+      const qEl = document.getElementById("host-question");
+      const aEl = document.getElementById("host-answer-box");
+      if (!data) {
+        qEl.textContent = "ამ რაუნდის კითხვები დასრულდა!";
+        aEl.classList.add("hidden");
+        return;
+      }
+      qEl.textContent = `[${data.playerName} • ${data.topic}] ${data.question}`;
+      aEl.textContent = `სწორი პასუხი (მხოლოდ წამყვანისთვის): ${data.answer}`;
+      aEl.classList.remove("hidden");
+    });
+
+    socket.on("buzzer:locked", ({ winnerName }) => {
+      const banner = document.getElementById("buzzer-banner");
+      banner.textContent = `პირველმა დააჭირა: ${winnerName} — პასუხობს ხმით!`;
+      banner.classList.remove("hidden");
+      document.getElementById("know-btn").disabled = true;
+    });
+
+    socket.on("timer:tick", ({ timeLeft }) => {
+      document.getElementById("host-timer").textContent = timeLeft;
+      document.getElementById("pl-timer").textContent = timeLeft;
+    });
+
+    socket.on("room:error", showError);
+    socket.on("room:closed", () => showError("წამყვანმა ოთახი დახურა."));
+  </script>
+</body>
+</html>
